@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>전기 마스터: 옴의 법칙과 전압분배</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.85);
+            --card-border: rgba(255, 255, 255, 0.12);
+            --primary-blue: #38bdf8;
+            --accent-yellow: #facc15;
+            --accent-green: #4ade80;
+            --accent-red: #f87171;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+            --glow-blue: 0 0 15px rgba(56, 189, 248, 0.5);
+            --glow-yellow: 0 0 15px rgba(250, 204, 21, 0.5);
+            --glow-green: 0 0 15px rgba(74, 222, 128, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(250, 204, 21, 0.05) 0%, transparent 40%);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* 2.5D 버튼 및 카드 스타일 */
+        .btn-2d {
+            background: linear-gradient(180deg, var(--primary-blue), #0284c7);
+            color: #0f172a;
+            font-weight: 700;
+            border: none;
+            border-bottom: 4px solid #0369a1;
+            border-radius: 12px;
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            text-shadow: 0 1px 0 rgba(255,255,255,0.3);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-2d:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .btn-2d:active {
+            transform: translateY(3px);
+            border-bottom-width: 1px;
+            margin-bottom: 3px;
+        }
+
+        .btn-yellow {
+            background: linear-gradient(180deg, var(--accent-yellow), #ca8a04);
+            border-bottom-color: #a16207;
+            color: #0f172a;
+        }
+
+        .btn-green {
+            background: linear-gradient(180deg, var(--accent-green), #16a34a);
+            border-bottom-color: #15803d;
+            color: #0f172a;
+        }
+
+        .btn-red {
+            background: linear-gradient(180deg, var(--accent-red), #dc2626);
+            border-bottom-color: #991b1b;
+            color: #ffffff;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            padding: 16px;
+        }
+
+        /* 헤더 바 */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            background: rgba(15, 23, 42, 0.9);
+            border-bottom: 1px solid var(--card-border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            font-size: 1.8rem;
+            filter: drop-shadow(0 0 8px var(--accent-yellow));
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px 16px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .badge-title {
+            background: linear-gradient(90deg, #c084fc, var(--primary-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            font-size: 0.95rem;
+        }
+
+        .xp-bar-container {
+            width: 120px;
+            height: 10px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .xp-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-yellow), var(--accent-green));
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        /* 메인 게임 레이아웃 */
+        main {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 16px;
+            padding: 16px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1;
+        }
+
+        @media (max-width: 1024px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 스테이지 탭 Nav */
+        .stage-nav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .stage-btn {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .stage-btn.active {
+            background: var(--primary-blue);
+            color: #0f172a;
+            border-color: var(--primary-blue);
+            box-shadow: var(--glow-blue);
+        }
+
+        .stage-btn.disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* 회로 캔버스 구역 */
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 380px;
+            background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        #circuitCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* 실시간 파라미터 계측기 패널 */
+        .telemetry-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .metric-card {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .metric-value {
+            font-size: 1.3rem;
+            font-weight: 800;
+            font-family: monospace;
+        }
+
+        .val-v { color: var(--primary-blue); }
+        .val-i { color: var(--accent-yellow); }
+        .val-r { color: var(--accent-green); }
+
+        /* 컨트롤 및 슬라이더 */
+        .controls-panel {
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .control-label {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 60%;
+        }
+
+        input[type=range] {
+            flex: 1;
+            accent-color: var(--primary-blue);
+            cursor: pointer;
+        }
+
+        /* 사이드바 : 계측기 및 업적 */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* 멀티미터 UI */
+        .dmm-card {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 2px solid var(--primary-blue);
+            box-shadow: var(--glow-blue);
+        }
+
+        .dmm-screen {
+            background: #022c22;
+            color: var(--accent-green);
+            font-family: monospace;
+            font-size: 1.8rem;
+            font-weight: 800;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: right;
+            border: 2px solid #064e3b;
+            text-shadow: 0 0 8px rgba(74, 222, 128, 0.6);
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+        }
+
+        .dmm-modes {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        .dmm-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--card-border);
+            color: var(--text-light);
+            padding: 8px 0;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .dmm-btn.active {
+            background: var(--accent-green);
+            color: #0f172a;
+        }
+
+        /* 오실로스코프 화면 */
+        .scope-screen {
+            width: 100%;
+            height: 90px;
+            background: #000;
+            border-radius: 8px;
+            border: 1px solid #1e3a5f;
+            margin-top: 8px;
+            position: relative;
+        }
+
+        #scopeCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 업적 및 배지 목록 */
+        .badge-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .badge-item {
+            aspect-ratio: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            opacity: 0.3;
+            transition: all 0.3s;
+        }
+
+        .badge-item.unlocked {
+            opacity: 1;
+            background: rgba(250, 204, 21, 0.15);
+            border-color: var(--accent-yellow);
+            box-shadow: var(--glow-yellow);
+        }
+
+        /* 모달 시스템 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-body {
+            max-width: 500px;
+            width: 90%;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-body {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--accent-yellow);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-content {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-light);
+            margin-bottom: 20px;
+        }
+
+        .formula-box {
+            background: rgba(0, 0, 0, 0.4);
+            border-left: 4px solid var(--primary-blue);
+            padding: 10px;
+            margin: 10px 0;
+            font-family: serif;
+            font-style: italic;
+            font-size: 1.1rem;
+        }
+
+        /* 수료증 모달 전용 스타일 */
+        .cert-card {
+            background: #fff;
+            color: #0f172a;
+            padding: 30px;
+            border-radius: 16px;
+            border: 8px double #0284c7;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cert-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: #0369a1;
+            margin-bottom: 8px;
+        }
+
+        .trophy-icon {
+            font-size: 3.5rem;
+            margin: 10px 0;
+            animation: bounce 1.5s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+
+        /* 토스트 메시지 */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--card-bg);
+            border: 1px solid var(--primary-blue);
+            color: var(--text-light);
+            padding: 12px 24px;
+            border-radius: 30px;
+            box-shadow: var(--glow-blue);
+            transition: transform 0.3s ease;
+            z-index: 2000;
+            font-weight: 600;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header>
+        <div class="logo-title">
+            <span class="logo-icon">⚡</span>
+            <div>
+                <h1 style="font-size: 1.2rem; font-weight: 800;">전기 마스터 LAB</h1>
+                <p style="font-size: 0.75rem; color: var(--text-muted);">옴의 법칙 & 전압분배 시뮬레이터</p>
+            </div>
+        </div>
+
+        <div class="user-profile">
+            <div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">현재 칭호</div>
+                <div class="badge-title" id="userTitle">회로 입문자</div>
+            </div>
+            <div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Level / XP</div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <span id="userLevel" style="font-weight: 800; color: var(--accent-yellow);">Lv.1</span>
+                    <div class="xp-bar-container">
+                        <div class="xp-bar-fill" id="xpBar"></div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">점수</div>
+                <span id="userScore" style="font-weight: 800; color: var(--accent-green);">0</span>
+            </div>
+            <button class="btn-2d" id="soundToggleBtn" style="padding: 6px 12px; font-size: 0.8rem;">🔊 BGM ON</button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main>
+        <!-- Left: Stage & Circuit Interaction Area -->
+        <section style="display: flex; flex-direction: column;">
+            <!-- Stage Selector Tabs -->
+            <div class="stage-nav">
+                <button class="stage-btn active" onclick="loadStage(1)">Lv.1 옴의 법칙 기초</button>
+                <button class="stage-btn disabled" id="stageBtn2" onclick="loadStage(2)">Lv.2 직렬 회로</button>
+                <button class="stage-btn disabled" id="stageBtn3" onclick="loadStage(3)">Lv.3 병렬 회로</button>
+                <button class="stage-btn disabled" id="stageBtn4" onclick="loadStage(4)">Lv.4 전압 분배</button>
+                <button class="stage-btn disabled" id="stageBtn5" onclick="loadStage(5)">Lv.5 보스 회로</button>
+            </div>
+
+            <!-- Mission Banner -->
+            <div class="card" style="margin-bottom: 12px; padding: 12px 18px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h2 id="stageTitle" style="font-size: 1.1rem; color: var(--accent-yellow);">Stage 1: LED를 안전하게 켜라!</h2>
+                        <p id="stageMission" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;">
+                            전원 전압 9V에서 LED에 적정 전류 20mA가 흐르도록 가변 저항 R1을 조절하세요.
+                        </p>
+                    </div>
+                    <button class="btn-2d btn-yellow" onclick="showHint()" style="font-size: 0.8rem; padding: 6px 12px;">💡 힌트</button>
+                </div>
+            </div>
+
+            <!-- Main Circuit Simulation Canvas -->
+            <div class="canvas-container">
+                <canvas id="circuitCanvas"></canvas>
+            </div>
+
+            <!-- Telemetry Display -->
+            <div class="telemetry-bar">
+                <div class="metric-card">
+                    <div class="metric-label">전체 전압 (Voltage)</div>
+                    <div class="metric-value val-v" id="meterV">0.0 V</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">전체 전류 (Current)</div>
+                    <div class="metric-value val-i" id="meterI">0.0 mA</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">등가 저항 (Resistance)</div>
+                    <div class="metric-value val-r" id="meterR">0.0 Ω</div>
+                </div>
+            </div>
+
+            <!-- Interactive Component Controls -->
+            <div class="card controls-panel">
+                <div class="control-group" id="controlR1">
+                    <span class="control-label" id="labelR1">저항 R1: <span style="color: var(--accent-green);" id="valR1">100</span> Ω</span>
+                    <div class="slider-wrapper">
+                        <input type="range" id="sliderR1" min="50" max="1000" step="10" value="100" oninput="updateCircuitParams()">
+                    </div>
+                </div>
+
+                <div class="control-group" id="controlR2" style="display: none;">
+                    <span class="control-label" id="labelR2">저항 R2: <span style="color: var(--accent-green);" id="valR2">100</span> Ω</span>
+                    <div class="slider-wrapper">
+                        <input type="range" id="sliderR2" min="50" max="1000" step="10" value="100" oninput="updateCircuitParams()">
+                    </div>
+                </div>
+
+                <div class="control-group" id="controlR3" style="display: none;">
+                    <span class="control-label" id="labelR3">저항 R3: <span style="color: var(--accent-green);" id="valR3">100</span> Ω</span>
+                    <div class="slider-wrapper">
+                        <input type="range" id="sliderR3" min="50" max="1000" step="10" value="100" oninput="updateCircuitParams()">
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div style="display: flex; gap: 12px; margin-top: 4px;">
+                    <button class="btn-2d" id="powerBtn" onclick="togglePower()" style="flex: 1;">⚡ 전원 ON</button>
+                    <button class="btn-2d btn-green" onclick="checkAnswer()" style="flex: 1;">🔍 정답 검사</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right: Measurement Instruments & Achievements Sidebar -->
+        <aside class="sidebar">
+            <!-- Digital Multimeter (DMM) -->
+            <div class="card dmm-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-weight: 800; font-size: 0.9rem; color: var(--primary-blue);">디지털 멀티미터</span>
+                    <span style="font-size: 0.7rem; color: var(--accent-green);">● READY</span>
+                </div>
+                <div class="dmm-screen" id="dmmDisplay">0.00 V</div>
+                <div class="dmm-modes">
+                    <button class="dmm-btn active" id="dmmBtnV" onclick="setDmmMode('V')">전압 (V)</button>
+                    <button class="dmm-btn" id="dmmBtnI" onclick="setDmmMode('I')">전류 (mA)</button>
+                    <button class="dmm-btn" id="dmmBtnR" onclick="setDmmMode('R')">저항 (Ω)</button>
+                </div>
+            </div>
+
+            <!-- Oscilloscope Display -->
+            <div class="card">
+                <div style="font-weight: 800; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">교육용 오실로스코프</div>
+                <div class="scope-screen">
+                    <canvas id="scopeCanvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Badges & Achievements -->
+            <div class="card">
+                <div style="font-weight: 800; font-size: 0.85rem; color: var(--text-muted);">달성한 업적 및 배지</div>
+                <div class="badge-grid">
+                    <div class="badge-item" id="badge1" title="첫 걸음: Stage 1 클리어">⚡</div>
+                    <div class="badge-item" id="badge2" title="직렬 마스터: Stage 2 클리어">📐</div>
+                    <div class="badge-item" id="badge3" title="병렬의 달인: Stage 3 클리어">🔀</div>
+                    <div class="badge-item" id="badge4" title="전압 마법사: Stage 4 클리어">🎯</div>
+                    <div class="badge-item" id="badge5" title="전기 마스터: 모든 스테이지 완수">🏆</div>
+                    <div class="badge-item" id="badge6" title="완벽주의자: 별 3개 획득">⭐</div>
+                    <div class="badge-item" id="badge7" title="브레인: 힌트 없이 클리어">🧠</div>
+                    <div class="badge-item" id="badge8" title="측정의 달인: 멀티미터 활용">🔬</div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Modals -->
+    <!-- Concept Explanation Modal -->
+    <div class="modal-overlay" id="conceptModal">
+        <div class="card modal-body">
+            <div class="modal-header">
+                <span>📖</span> <span id="conceptTitle">학습 핵심 개념</span>
+            </div>
+            <div class="modal-content" id="conceptText">
+                <!-- Dynamic Concept Text -->
+            </div>
+            <button class="btn-2d btn-yellow" onclick="closeModal('conceptModal')" style="width: 100%;">실습 시작하기 🚀</button>
+        </div>
+    </div>
+
+    <!-- Hint Modal -->
+    <div class="modal-overlay" id="hintModal">
+        <div class="card modal-body">
+            <div class="modal-header">
+                <span>💡</span> <span>스테이지 힌트</span>
+            </div>
+            <div class="modal-content" id="hintText">
+                <!-- Dynamic Hint Text -->
+            </div>
+            <button class="btn-2d" onclick="closeModal('hintModal')" style="width: 100%;">확인</button>
+        </div>
+    </div>
+
+    <!-- Clear Modal -->
+    <div class="modal-overlay" id="clearModal">
+        <div class="card modal-body" style="text-align: center;">
+            <div style="font-size: 3rem; margin-bottom: 8px;">🎉</div>
+            <h2 style="color: var(--accent-yellow); font-size: 1.5rem; margin-bottom: 8px;">STAGE CLEAR!</h2>
+            <div style="font-size: 1.8rem; margin-bottom: 12px;" id="clearStars">⭐⭐⭐</div>
+            <p style="color: var(--text-muted); margin-bottom: 16px;" id="clearRewardText">+200 XP 획득!</p>
+            <button class="btn-2d btn-green" id="nextStageBtn" onclick="nextStage()" style="width: 100%;">다음 스테이지로 ➔</button>
+        </div>
+    </div>
+
+    <!-- Certificate Ending Modal -->
+    <div class="modal-overlay" id="certModal">
+        <div class="modal-body" style="max-width: 550px;">
+            <div class="cert-card">
+                <div class="cert-title">전기 마스터 수료증</div>
+                <p style="font-size: 0.9rem; color: #64748b;">CERTIFICATE OF COMPLETION</p>
+                <div class="trophy-icon">🏆</div>
+                <p style="font-size: 1.1rem; margin: 12px 0;">위 학생은 <b>옴의 법칙 및 전압분배법칙</b>의 모든 과정을 우수한 성적으로 수료하였으므로 이 수료증을 수여합니다.</p>
+                <div style="background: #f1f5f9; padding: 12px; border-radius: 8px; margin: 16px 0; text-align: left; font-size: 0.85rem; color: #334155;">
+                    <div>• 최종 획득 칭호: <b id="certTitle" style="color: #0284c7;">전기 마스터</b></div>
+                    <div>• 총 점수: <b id="certScore" style="color: #16a34a;">0</b> Points</div>
+                    <div>• 달성 업적: <b id="certBadges">8 / 8</b> 배지 획득</div>
+                </div>
+                <button class="btn-2d btn-yellow" onclick="location.reload()" style="width: 100%;">다시 도전하기 🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast UI -->
+    <div class="toast" id="toastMsg">메시지</div>
+
+    <!-- JavaScript Game Logic -->
+    <script>
+        /* ==========================================================================
+           1. Web Audio API 사운드 시스템 (외부 파일 없음)
+           ========================================================================== */
+        class AudioSystem {
+            constructor() {
+                this.ctx = null;
+                this.bgmNode = null;
+                this.isMuted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            playTone(freq, type = 'sine', duration = 0.15, gainVal = 0.1) {
+                if (this.isMuted) return;
+                this.init();
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {}
+            }
+
+            playClick() { this.playTone(800, 'sine', 0.05, 0.05); }
+            playSuccess() {
+                [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+                    setTimeout(() => this.playTone(f, 'triangle', 0.2, 0.1), i * 80);
+                });
+            }
+            playFail() {
+                this.playTone(180, 'sawtooth', 0.3, 0.15);
+            }
+            playLED() { this.playTone(1200, 'sine', 0.25, 0.08); }
+        }
+
+        const audio = new AudioSystem();
+
+        /* ==========================================================================
+           2. 저항 색띠 계산 함수 (국제 표준 4색 띠 표기법)
+           ========================================================================== */
+        function getResistorColorBands(val) {
+            const colors = [
+                '#000000', // 0: 검정 (Black)
+                '#78350f', // 1: 갈색 (Brown)
+                '#dc2626', // 2: 빨강 (Red)
+                '#f97316', // 3: 주황 (Orange)
+                '#eab308', // 4: 노랑 (Yellow)
+                '#16a34a', // 5: 초록 (Green)
+                '#2563eb', // 6: 파랑 (Blue)
+                '#9333ea', // 7: 보라 (Violet)
+                '#6b7280', // 8: 회색 (Grey)
+                '#f8fafc'  // 9: 흰색 (White)
+            ];
+
+            if (!val || val <= 0) return [colors[0], colors[0], colors[0], '#d4af37'];
+
+            let exp = Math.floor(Math.log10(val));
+            let mantissa = Math.round(val / Math.pow(10, exp - 1));
+
+            if (mantissa >= 100) {
+                mantissa = Math.floor(mantissa / 10);
+                exp += 1;
+            }
+
+            let d1 = Math.floor(mantissa / 10);
+            let d2 = mantissa % 10;
+            let multExp = exp - 1;
+
+            let c1 = colors[d1] || colors[0];
+            let c2 = colors[d2] || colors[0];
+            let c3 = colors[multExp] || colors[0];
+            let c4 = '#d4af37'; // 4번째 띠: 금색 (오차 ±5%)
+
+            return [c1, c2, c3, c4];
+        }
+
+        /* ==========================================================================
+           3. 게임 상태 데이터 및 스테이지 설정
+           ========================================================================== */
+        const gameState = {
+            currentStage: 1,
+            unlockedStage: 1,
+            score: 0,
+            xp: 0,
+            level: 1,
+            powerOn: false,
+            dmmMode: 'V',
+            hintsUsed: false,
+            attempts: 0,
+            unlockedBadges: new Set(),
+            titles: ["회로 입문자", "회로 설계자", "옴 마스터", "전압 마법사", "전기 마스터"]
+        };
+
+        const stageData = {
+            1: {
+                title: "Stage 1: 옴의 법칙 기초 (LED 켜기)",
+                mission: "전원 전압 9V에서 LED에 적정 전류 20mA가 흐르도록 저항 R1을 조절하세요.",
+                conceptTitle: "⚡ 옴의 법칙 (Ohm's Law)",
+                conceptText: `
+                    옴의 법칙은 회로의 전압(V), 전류(I), 저항(R) 간의 관계를 설명합니다.
+                    <div class="formula-box">V = I × R &nbsp;|&nbsp; I = V / R &nbsp;|&nbsp; R = V / I</div>
+                    • 전압(V): 전기를 미는 힘 (Volt)<br>
+                    • 전류(I): 전하의 흐름 (Ampere, 1A = 1000mA)<br>
+                    • 저항(R): 전류를 방해하는 힘 (Ohm)<br><br>
+                    <b>목표:</b> 9V 전원에서 20mA(0.02A)를 얻기 위한 저항 R1을 계산해보세요!
+                `,
+                hint: "R = V / I 공식으로 계산할 수 있습니다. R = 9V / 0.02A = 450Ω 입니다!",
+                vin: 9,
+                targetMinI: 0.018,
+                targetMaxI: 0.022,
+                controls: { r1: true, r2: false, r3: false }
+            },
+            2: {
+                title: "Stage 2: 직렬 회로와 합성 저항",
+                mission: "12V 전원에 직렬 연결된 R1(200Ω)과 R2를 조절하여 전체 합성저항을 500Ω으로 맞추세요.",
+                conceptTitle: "📐 직렬 회로 (Series Circuit)",
+                conceptText: `
+                    직렬 회로에서는 전류가 흐르는 길이 하나뿐입니다.
+                    <div class="formula-box">R_total = R1 + R2</div>
+                    • 전체 합성 저항은 각 저항의 합과 같습니다.<br>
+                    • 회로 전체에 흐르는 전류는 어디서나 동일합니다.<br><br>
+                    <b>목표:</b> R1이 200Ω일 때, 전체 저항이 500Ω이 되도록 R2를 설정하세요.
+                `,
+                hint: "R_total = R1 + R2 이므로, 500Ω = 200Ω + R2 입니다. 따라서 R2는 300Ω!",
+                vin: 12,
+                targetMinR: 490,
+                targetMaxR: 510,
+                controls: { r1: false, r2: true, r3: false },
+                defaultR1: 200
+            },
+            3: {
+                title: "Stage 3: 병렬 회로와 전류 분배",
+                mission: "12V 전원에서 전체 전류가 120mA가 흐르도록 병렬 연결된 R2를 조절하세요. (R1 = 200Ω)",
+                conceptTitle: "🔀 병렬 회로 (Parallel Circuit)",
+                conceptText: `
+                    병렬 회로에서는 전류가 여러 갈래로 나누어 흐릅니다.
+                    <div class="formula-box">1 / R_eq = 1 / R1 + 1 / R2</div>
+                    • 각 저항에 걸리는 전압은 전원 전압과 같습니다.<br>
+                    • 전체 전류는 각 가지 전류의 합입니다 (I_total = I1 + I2).<br><br>
+                    <b>목표:</b> 전체 저항 R_eq = 12V / 0.12A = 100Ω이 되도록 R2를 구하세요.
+                `,
+                hint: "1/100 = 1/200 + 1/R2 이므로 R2 = 200Ω 입니다.",
+                vin: 12,
+                targetMinI: 0.115,
+                targetMaxI: 0.125,
+                controls: { r1: false, r2: true, r3: false },
+                defaultR1: 200
+            },
+            4: {
+                title: "Stage 4: 전압 분배 법칙 (Voltage Divider)",
+                mission: "12V 입력에서 R2 양단에 정확히 4V의 분배 전압을 만들어내세요. (R1 = 600Ω)",
+                conceptTitle: "🎯 전압 분배 법칙 (Voltage Divider)",
+                conceptText: `
+                    직렬 저항의 비율을 이용해 원하는 전압을 만들어내는 중요한 법칙입니다.
+                    <div class="formula-box">V_out = V_in × [ R2 / (R1 + R2) ]</div>
+                    • V_out은 R2에 걸리는 전압입니다.<br>
+                    • 저항의 크기 비율대로 전압이 나누어 걸립니다.<br><br>
+                    <b>목표:</b> V_in = 12V, R1 = 600Ω일 때 V_out = 4V를 만들기 위한 R2를 찾으세요.
+                `,
+                hint: "4V = 12V × [R2 / (600 + R2)] -> 1/3 = R2 / (600 + R2) -> R2 = 300Ω 입니다.",
+                vin: 12,
+                targetMinV2: 3.9,
+                targetMaxV2: 4.1,
+                controls: { r1: false, r2: true, r3: false },
+                defaultR1: 600
+            },
+            5: {
+                title: "Stage 5: 보스 회로 (복합 회로 퍼즐)",
+                mission: "12V 전원, 직렬 R1(200Ω)과 병렬(R2=600Ω, R3) 복합 회로에서 센서 노드 전압을 4V로 만드세요!",
+                conceptTitle: "🏆 복합 회로 (Complex Circuit)",
+                conceptText: `
+                    직렬과 병렬이 결합된 실제 전자회로 응용 문제입니다.
+                    <div class="formula-box">R_p = (R2 × R3) / (R2 + R3)<br>V_out = V_in × [ R_p / (R1 + R_p) ]</div>
+                    • R2와 R3의 병렬 합성저항 R_p를 먼저 구합니다.<br>
+                    • R1과 R_p 사이의 전압분배로 V_out이 결정됩니다.<br><br>
+                    <b>목표:</b> V_out = 4V가 되도록 R3를 정밀하게 조절하세요.
+                `,
+                hint: "V_out = 4V가 되려면 R_p = 100Ω이어야 합니다. 1/100 = 1/600 + 1/R3 -> R3 = 120Ω!",
+                vin: 12,
+                targetMinV2: 3.9,
+                targetMaxV2: 4.1,
+                controls: { r1: false, r2: false, r3: true },
+                defaultR1: 200,
+                defaultR2: 600
+            }
+        };
+
+        /* ==========================================================================
+           4. 회로 계산 엔진
+           ========================================================================== */
+        function calculateCircuit() {
+            const st = stageData[gameState.currentStage];
+            const vin = st.vin;
+            const r1 = parseInt(document.getElementById('sliderR1').value);
+            const r2 = parseInt(document.getElementById('sliderR2').value);
+            const r3 = parseInt(document.getElementById('sliderR3').value);
+
+            let rEq = 0;
+            let iTotal = 0;
+            let vNode = 0;
+
+            if (!gameState.powerOn) {
+                return { vin: 0, rEq: 0, iTotal: 0, vNode: 0, r1: st.defaultR1 || r1, r2: st.defaultR2 || r2, r3 };
+            }
+
+            switch (gameState.currentStage) {
+                case 1:
+                    rEq = r1;
+                    iTotal = vin / rEq;
+                    vNode = vin;
+                    break;
+                case 2:
+                    rEq = (st.defaultR1 || r1) + r2;
+                    iTotal = vin / rEq;
+                    vNode = iTotal * r2;
+                    break;
+                case 3:
+                    const r1_s3 = st.defaultR1 || r1;
+                    rEq = (r1_s3 * r2) / (r1_s3 + r2);
+                    iTotal = vin / rEq;
+                    vNode = vin;
+                    break;
+                case 4:
+                    const r1_s4 = st.defaultR1 || r1;
+                    rEq = r1_s4 + r2;
+                    iTotal = vin / rEq;
+                    vNode = vin * (r2 / rEq);
+                    break;
+                case 5:
+                    const r1_s5 = st.defaultR1 || r1;
+                    const r2_s5 = st.defaultR2 || r2;
+                    const rParallel = (r2_s5 * r3) / (r2_s5 + r3);
+                    rEq = r1_s5 + rParallel;
+                    iTotal = vin / rEq;
+                    vNode = vin * (rParallel / rEq);
+                    break;
+            }
+
+            return { vin, rEq, iTotal, vNode, r1: st.defaultR1 || r1, r2: st.defaultR2 || r2, r3 };
+        }
+
+        /* ==========================================================================
+           5. Canvas 2.5D 회로 렌더링 엔진
+           ========================================================================== */
+        const canvas = document.getElementById('circuitCanvas');
+        const ctx = canvas.getContext('2d');
+        let particleOffset = 0;
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function drawCircuit() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const data = calculateCircuit();
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // 회로 배경 격자
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < w; x += 20) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y < h; y += 20) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            const marginX = 100;
+            const marginY = 80;
+            const left = marginX;
+            const right = w - marginX;
+            const top = marginY;
+            const bottom = h - marginY;
+
+            // 전선 그리기
+            const wireColor = gameState.powerOn ? '#38bdf8' : '#475569';
+            ctx.strokeStyle = wireColor;
+            ctx.lineWidth = 4;
+            ctx.shadowBlur = gameState.powerOn ? 8 : 0;
+            ctx.shadowColor = '#38bdf8';
+
+            ctx.beginPath();
+            ctx.rect(left, top, right - left, bottom - top);
+            ctx.stroke();
+
+            // 병렬 구간 전선 그리기 (Stage 3, 5)
+            if (gameState.currentStage === 3 || gameState.currentStage === 5) {
+                const midX = (left + right) / 2 + 50;
+                ctx.beginPath();
+                ctx.moveTo(midX, top);
+                ctx.lineTo(midX, bottom);
+                ctx.stroke();
+            }
+
+            // 부품 2.5D 그리기
+            drawPowerSource(left, (top + bottom) / 2, data.vin);
+
+            if (gameState.currentStage === 1) {
+                drawResistor((left + right) / 2, top, `R1: ${data.r1}Ω`, data.r1);
+                drawLED(right, (top + bottom) / 2, data.iTotal);
+            } else if (gameState.currentStage === 2) {
+                drawResistor(left + (right - left) * 0.35, top, `R1: ${data.r1}Ω`, data.r1);
+                drawResistor(left + (right - left) * 0.7, top, `R2: ${data.r2}Ω`, data.r2);
+                drawLED(right, (top + bottom) / 2, data.iTotal);
+            } else if (gameState.currentStage === 3) {
+                const midX = (left + right) / 2 + 50;
+                drawResistor((left + midX) / 2, top, `R1: ${data.r1}Ω`, data.r1);
+                drawResistor(midX, (top + bottom) / 2, `R2: ${data.r2}Ω`, data.r2, true);
+                drawLED(right, (top + bottom) / 2, data.iTotal);
+            } else if (gameState.currentStage === 4) {
+                drawResistor((left + right) / 2, top, `R1: ${data.r1}Ω`, data.r1);
+                drawResistor(right, (top + bottom) / 2, `R2: ${data.r2}Ω`, data.r2, true);
+            } else if (gameState.currentStage === 5) {
+                const midX = (left + right) / 2;
+                drawResistor(left + (midX - left) * 0.6, top, `R1: ${data.r1}Ω`, data.r1);
+                drawResistor(midX + 50, (top + bottom) / 2, `R2: ${data.r2}Ω`, data.r2, true);
+                drawResistor(right, (top + bottom) / 2, `R3: ${data.r3}Ω`, data.r3, true);
+            }
+
+            // 전류 흐름 빛나는 입자 애니메이션
+            if (gameState.powerOn && data.iTotal > 0) {
+                particleOffset = (particleOffset + data.iTotal * 40) % 20;
+                ctx.fillStyle = '#facc15';
+                ctx.shadowColor = '#facc15';
+                ctx.shadowBlur = 10;
+
+                for (let x = left; x < right; x += 20) {
+                    let pX = x + particleOffset;
+                    if (pX < right) {
+                        ctx.beginPath(); ctx.arc(pX, top, 3, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+                for (let y = top; y < bottom; y += 20) {
+                    let pY = y + particleOffset;
+                    if (pY < bottom) {
+                        ctx.beginPath(); ctx.arc(right, pY, 3, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+                for (let x = right; x > left; x -= 20) {
+                    let pX = x - particleOffset;
+                    if (pX > left) {
+                        ctx.beginPath(); ctx.arc(pX, bottom, 3, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+                for (let y = bottom; y > top; y -= 20) {
+                    let pY = y - particleOffset;
+                    if (pY > top) {
+                        ctx.beginPath(); ctx.arc(left, pY, 3, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+            }
+
+            ctx.shadowBlur = 0;
+            requestAnimationFrame(drawCircuit);
+        }
+
+        // 부품 개별 렌더러
+        function drawPowerSource(x, y, v) {
+            ctx.save();
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(x - 25, y - 35, 50, 70, 8);
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('DC POWER', x, y - 12);
+            ctx.fillStyle = '#facc15';
+            ctx.font = 'bold 16px sans-serif';
+            ctx.fillText(`${v}V`, x, y + 12);
+            ctx.restore();
+        }
+
+        // 저항 렌더러 (동적 색띠 적용)
+        function drawResistor(x, y, label, resValue, isVertical = false) {
+            ctx.save();
+            ctx.translate(x, y);
+            if (isVertical) ctx.rotate(Math.PI / 2);
+
+            // 2.5D 세라믹 저항 바디
+            ctx.fillStyle = '#d97706';
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-30, -12, 60, 24, 6);
+            ctx.fill(); ctx.stroke();
+
+            // 동적 색띠 계산 (4-Band 표기법)
+            const bands = getResistorColorBands(resValue);
+
+            // 실시간 저항 색띠 그리기
+            ctx.fillStyle = bands[0]; ctx.fillRect(-18, -12, 5, 24); // 1번째 유효숫자
+            ctx.fillStyle = bands[1]; ctx.fillRect(-10, -12, 5, 24); // 2번째 유효숫자
+            ctx.fillStyle = bands[2]; ctx.fillRect(-2, -12, 5, 24);  // 승수 (10^n)
+            ctx.fillStyle = bands[3]; ctx.fillRect(12, -12, 5, 24);  // 허용오차 (금색: ±5%)
+
+            if (isVertical) ctx.rotate(-Math.PI / 2);
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(label, 0, isVertical ? 30 : -20);
+            ctx.restore();
+        }
+
+        function drawLED(x, y, current) {
+            ctx.save();
+            const isLit = gameState.powerOn && current > 0.005;
+            const isOverloaded = current > 0.04;
+
+            if (isLit) {
+                ctx.beginPath();
+                ctx.arc(x, y, isOverloaded ? 40 : 25, 0, Math.PI * 2);
+                ctx.fillStyle = isOverloaded ? 'rgba(239, 68, 68, 0.5)' : 'rgba(74, 222, 128, 0.4)';
+                ctx.fill();
+            }
+
+            ctx.fillStyle = isLit ? (isOverloaded ? '#ef4444' : '#4ade80') : '#334155';
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(x, y, 15, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(isOverloaded ? '🔥 과전류!' : (isLit ? 'LED ON' : 'LED OFF'), x, y + 30);
+            ctx.restore();
+        }
+
+        /* ==========================================================================
+           6. 오실로스코프 및 멀티미터 로직
+           ========================================================================== */
+        const scopeCanvas = document.getElementById('scopeCanvas');
+        const scopeCtx = scopeCanvas.getContext('2d');
+        let scopeOffset = 0;
+
+        function drawOscilloscope() {
+            const w = scopeCanvas.width = scopeCanvas.parentElement.clientWidth;
+            const h = scopeCanvas.height = scopeCanvas.parentElement.clientHeight;
+
+            scopeCtx.fillStyle = '#022c22';
+            scopeCtx.fillRect(0, 0, w, h);
+
+            scopeCtx.strokeStyle = 'rgba(74, 222, 128, 0.15)';
+            scopeCtx.lineWidth = 1;
+            for (let x = 0; x < w; x += 20) { scopeCtx.beginPath(); scopeCtx.moveTo(x, 0); scopeCtx.lineTo(x, h); scopeCtx.stroke(); }
+            for (let y = 0; y < h; y += 20) { scopeCtx.beginPath(); scopeCtx.moveTo(0, y); scopeCtx.lineTo(w, y); scopeCtx.stroke(); }
+
+            const data = calculateCircuit();
+            scopeCtx.strokeStyle = '#4ade80';
+            scopeCtx.lineWidth = 2;
+            scopeCtx.beginPath();
+
+            const levelY = gameState.powerOn ? h/2 - (data.vNode * 4) : h - 10;
+            scopeOffset = (scopeOffset + 2) % 20;
+
+            for (let x = 0; x < w; x++) {
+                let y = levelY + (gameState.powerOn ? Math.sin((x + scopeOffset) * 0.1) * 2 : 0);
+                if (x === 0) scopeCtx.moveTo(x, y);
+                else scopeCtx.lineTo(x, y);
+            }
+            scopeCtx.stroke();
+            requestAnimationFrame(drawOscilloscope);
+        }
+
+        function setDmmMode(mode) {
+            audio.playClick();
+            gameState.dmmMode = mode;
+            document.querySelectorAll('.dmm-btn').forEach(btn => btn.classList.remove('active'));
+            if (mode === 'V') document.getElementById('dmmBtnV').classList.add('active');
+            if (mode === 'I') document.getElementById('dmmBtnI').classList.add('active');
+            if (mode === 'R') document.getElementById('dmmBtnR').classList.add('active');
+            updateUI();
+            unlockBadge(8);
+        }
+
+        /* ==========================================================================
+           7. UI 업데이트 및 이벤트 관리
+           ========================================================================== */
+        function updateCircuitParams() {
+            const r1 = document.getElementById('sliderR1').value;
+            const r2 = document.getElementById('sliderR2').value;
+            const r3 = document.getElementById('sliderR3').value;
+
+            document.getElementById('valR1').innerText = r1;
+            document.getElementById('valR2').innerText = r2;
+            document.getElementById('valR3').innerText = r3;
+
+            updateUI();
+        }
+
+        function togglePower() {
+            audio.playClick();
+            gameState.powerOn = !gameState.powerOn;
+            const btn = document.getElementById('powerBtn');
+            if (gameState.powerOn) {
+                btn.innerText = '⚡ 전원 OFF';
+                btn.classList.add('btn-red');
+                audio.playLED();
+            } else {
+                btn.innerText = '⚡ 전원 ON';
+                btn.classList.remove('btn-red');
+            }
+            updateUI();
+        }
+
+        function updateUI() {
+            const data = calculateCircuit();
+
+            document.getElementById('meterV').innerText = `${data.vin.toFixed(1)} V`;
+            document.getElementById('meterI').innerText = `${(data.iTotal * 1000).toFixed(1)} mA`;
+            document.getElementById('meterR').innerText = `${data.rEq.toFixed(1)} Ω`;
+
+            const dmmDisplay = document.getElementById('dmmDisplay');
+            if (gameState.dmmMode === 'V') {
+                dmmDisplay.innerText = `${data.vNode.toFixed(2)} V`;
+            } else if (gameState.dmmMode === 'I') {
+                dmmDisplay.innerText = `${(data.iTotal * 1000).toFixed(1)} mA`;
+            } else if (gameState.dmmMode === 'R') {
+                dmmDisplay.innerText = `${data.rEq.toFixed(0)} Ω`;
+            }
+        }
+
+        /* ==========================================================================
+           8. 스테이지 진도 및 클리어 검사
+           ========================================================================== */
+        function loadStage(stageNum) {
+            if (stageNum > gameState.unlockedStage) {
+                showToast("🔒 이전 스테이지를 먼저 클리어하세요!");
+                return;
+            }
+            audio.playClick();
+            gameState.currentStage = stageNum;
+            gameState.powerOn = false;
+            gameState.hintsUsed = false;
+            gameState.attempts = 0;
+
+            document.getElementById('powerBtn').innerText = '⚡ 전원 ON';
+            document.getElementById('powerBtn').classList.remove('btn-red');
+
+            document.querySelectorAll('.stage-btn').forEach((btn, idx) => {
+                if (idx + 1 === stageNum) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+
+            const st = stageData[stageNum];
+            document.getElementById('stageTitle').innerText = st.title;
+            document.getElementById('stageMission').innerText = st.mission;
+
+            document.getElementById('controlR1').style.display = st.controls.r1 ? 'flex' : 'none';
+            document.getElementById('controlR2').style.display = st.controls.r2 ? 'flex' : 'none';
+            document.getElementById('controlR3').style.display = st.controls.r3 ? 'flex' : 'none';
+
+            document.getElementById('conceptTitle').innerText = st.conceptTitle;
+            document.getElementById('conceptText').innerHTML = st.conceptText;
+            openModal('conceptModal');
+
+            updateCircuitParams();
+        }
+
+        function checkAnswer() {
+            if (!gameState.powerOn) {
+                showToast("⚡ 먼저 전원 ON 버튼을 누르세요!");
+                audio.playFail();
+                return;
+            }
+
+            gameState.attempts++;
+            const data = calculateCircuit();
+            const st = stageData[gameState.currentStage];
+            let success = false;
+
+            switch (gameState.currentStage) {
+                case 1:
+                    if (data.iTotal >= st.targetMinI && data.iTotal <= st.targetMaxI) success = true;
+                    break;
+                case 2:
+                    if (data.rEq >= st.targetMinR && data.rEq <= st.targetMaxR) success = true;
+                    break;
+                case 3:
+                    if (data.iTotal >= st.targetMinI && data.iTotal <= st.targetMaxI) success = true;
+                    break;
+                case 4:
+                case 5:
+                    if (data.vNode >= st.targetMinV2 && data.vNode <= st.targetMaxV2) success = true;
+                    break;
+            }
+
+            if (success) {
+                audio.playSuccess();
+                stageClear();
+            } else {
+                audio.playFail();
+                showToast("❌ 정답이 아닙니다. 저항값을 다시 조절해보세요!");
+            }
+        }
+
+        function stageClear() {
+            let stars = 3;
+            if (gameState.attempts > 2) stars--;
+            if (gameState.hintsUsed) stars--;
+            if (stars < 1) stars = 1;
+
+            const starStr = '⭐'.repeat(stars);
+            const xpGained = stars * 100;
+
+            addXP(xpGained);
+            gameState.score += stars * 250;
+            document.getElementById('userScore').innerText = gameState.score;
+
+            unlockBadge(gameState.currentStage);
+            if (stars === 3) unlockBadge(6);
+            if (!gameState.hintsUsed) unlockBadge(7);
+
+            if (gameState.currentStage === gameState.unlockedStage && gameState.unlockedStage < 5) {
+                gameState.unlockedStage++;
+                const nextBtn = document.getElementById(`stageBtn${gameState.unlockedStage}`);
+                if (nextBtn) nextBtn.classList.remove('disabled');
+            }
+
+            if (gameState.currentStage === 5) {
+                unlockBadge(5);
+                setTimeout(showCertificate, 500);
+            } else {
+                document.getElementById('clearStars').innerText = starStr;
+                document.getElementById('clearRewardText').innerText = `+${xpGained} XP & ${stars * 250} 점수 획득!`;
+                openModal('clearModal');
+            }
+        }
+
+        function nextStage() {
+            closeModal('clearModal');
+            loadStage(gameState.currentStage + 1);
+        }
+
+        /* ==========================================================================
+           9. XP, 배지 및 수료증 시스템
+           ========================================================================== */
+        function addXP(amount) {
+            gameState.xp += amount;
+            if (gameState.xp >= 300 && gameState.level < 5) {
+                gameState.level++;
+                gameState.xp -= 300;
+                document.getElementById('userLevel').innerText = `Lv.${gameState.level}`;
+                document.getElementById('userTitle').innerText = gameState.titles[gameState.level - 1];
+                showToast(`🎉 레벨 업! 새로운 칭호: [${gameState.titles[gameState.level - 1]}]`);
+            }
+            const xpPercent = Math.min(100, (gameState.xp / 300) * 100);
+            document.getElementById('xpBar').style.width = `${xpPercent}%`;
+        }
+
+        function unlockBadge(id) {
+            if (!gameState.unlockedBadges.has(id)) {
+                gameState.unlockedBadges.add(id);
+                const item = document.getElementById(`badge${id}`);
+                if (item) item.classList.add('unlocked');
+            }
+        }
+
+        function showCertificate() {
+            document.getElementById('certScore').innerText = gameState.score;
+            document.getElementById('certBadges').innerText = `${gameState.unlockedBadges.size} / 8`;
+            openModal('certModal');
+        }
+
+        /* ==========================================================================
+           10. 유틸리티 (모달, 토스트, 힌트)
+           ========================================================================== */
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function showHint() {
+            audio.playClick();
+            gameState.hintsUsed = true;
+            document.getElementById('hintText').innerText = stageData[gameState.currentStage].hint;
+            openModal('hintModal');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastMsg');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        document.getElementById('soundToggleBtn').addEventListener('click', () => {
+            audio.isMuted = !audio.isMuted;
+            document.getElementById('soundToggleBtn').innerText = audio.isMuted ? '🔇 BGM OFF' : '🔊 BGM ON';
+        });
+
+        window.onload = () => {
+            loadStage(1);
+            drawCircuit();
+            drawOscilloscope();
+        };
+    </script>
+</body>
+</html>
